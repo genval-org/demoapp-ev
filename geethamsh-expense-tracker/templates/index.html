@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendSmart — AI Expense Tracker</title>
+
+  <!-- Google Fonts: DM Serif Display (headings) + DM Sans (body) -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome: icon library used for sidebar icons, buttons, badges -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Chart.js: renders the pie chart and bar chart on the dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- custom stylesheet -->
+  <link rel="stylesheet" href="\static\style.css" />
+</head>
+<body>
+
+  <!-- 
+       SIDEBAR NAVIGATION
+       Fixed left panel — always visible
+   -->
+  <aside class="sidebar">
+
+    <!-- Brand / Logo area -->
+    <div class="sidebar-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-leaf"></i>
+      </div>
+      <div>
+        <h1 class="brand-name">SpendSmart</h1>
+        <p class="brand-tagline">AI Expense Tracker</p>
+      </div>
+    </div>
+
+    <!-- Navigation links -->
+    <nav class="sidebar-nav">
+      <!-- data-section matches the id of a .section div in main content -->
+      <a class="nav-item active" data-section="dashboard" onclick="showSection('dashboard')">
+        <i class="fa-solid fa-chart-pie"></i>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-item" data-section="add" onclick="showSection('add')">
+        <i class="fa-solid fa-plus-circle"></i>
+        <span>Add Expense</span>
+      </a>
+      <a class="nav-item" data-section="expenses" onclick="showSection('expenses')">
+        <i class="fa-solid fa-list-ul"></i>
+        <span>All Expenses</span>
+      </a>
+      <a class="nav-item" data-section="insights" onclick="showSection('insights')">
+        <i class="fa-solid fa-brain"></i>
+        <span>AI Insights</span>
+      </a>
+    </nav>
+
+    <!-- Sidebar footer: current month display -->
+    <div class="sidebar-footer">
+      <i class="fa-regular fa-calendar"></i>
+      <span id="current-month-display"></span>
+    </div>
+
+  </aside>
+
+  <!-- 
+       MAIN CONTENT AREA
+       All sections live here; only one is visible at a time.
+  -->
+  <main class="main-content">
+
+    <!--  TOP HEADER BAR -->
+    <header class="top-header">
+      <div class="header-title">
+        <!-- This text updates dynamically when sections change -->
+        <h2 id="page-title">Dashboard</h2>
+        <p id="page-subtitle">Your financial overview at a glance</p>
+      </div>
+      <div class="header-actions">
+        <!-- Quick-add button in the header -->
+        <button class="btn btn-primary" onclick="showSection('add')">
+          <i class="fa-solid fa-plus"></i> Add Expense
+        </button>
+      </div>
+    </header>
+
+    <!-- 
+         SECTION 1: DASHBOARD
+         Default visible section on page load
+     -->
+    <section id="section-dashboard" class="section active">
+
+      <!-- ── STAT CARDS ROW ──────────────────────────────
+           Four summary cards at the top.
+            1. Spent This Month
+            2. Transactions
+            3. Avg. Per Transaction
+            4. Top Category
+      ─────────────────────────────────────────────────── -->
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon green">
+            <i class="fa-solid fa-wallet"></i>
+          </div>
+          <div class="stat-info">
+            <p class="stat-label">Spent This Month</p>
+            <!-- id="..." lets JavaScript find and update this element -->
+            <h3 class="stat-value" id="stat-monthly">$0.00</h3>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon blue">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+          <div class="stat-info">
+            <p class="stat-label">Transactions</p>
+            <h3 class="stat-value" id="stat-count">0</h3>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon amber">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+          </div>
+          <div class="stat-info">
+            <p class="stat-label">Avg. Per Transaction</p>
+            <h3 class="stat-value" id="stat-avg">$0.00</h3>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon purple">
+            <i class="fa-solid fa-tag"></i>
+          </div>
+          <div class="stat-info">
+            <p class="stat-label">Top Category</p>
+            <h3 class="stat-value" id="stat-top-cat">—</h3>
+          </div>
+        </div>
+
+      </div><!-- end .stats-grid -->
+
+      <!-- ── CHARTS ROW 
+           Two charts side by side:
+           Left: Pie chart (spending by category)
+           Right: Bar chart (monthly spending trend)
+       -->
+      <div class="charts-row">
+
+        <!-- Pie Chart Card -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Spending by Category</h3>
+            <span class="chart-badge">This Month</span>
+          </div>
+          <div class="chart-wrapper pie-wrapper">
+            <!-- Chart.js draws inside a <canvas> element -->
+            <canvas id="category-pie-chart"></canvas>
+            <!-- Shown when there's no data yet -->
+            <div id="pie-empty" class="chart-empty hidden">
+              <i class="fa-solid fa-chart-pie"></i>
+              <p>No data yet — add some expenses!</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Chart Card -->
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Monthly Spending</h3>
+            <span class="chart-badge">Last 6 Months</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="monthly-bar-chart"></canvas>
+            <div id="bar-empty" class="chart-empty hidden">
+              <i class="fa-solid fa-chart-bar"></i>
+              <p>Not enough data for a trend yet.</p>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end .charts-row -->
+
+      <!-- ── RECENT EXPENSES PREVIEW 
+           Shows last 5 transactions on the dashboard
+      ── -->
+      <div class="recent-card">
+        <div class="recent-header">
+          <h3>Recent Transactions</h3>
+          <!-- Button navigates to full expense list -->
+          <button class="btn btn-outline" onclick="showSection('expenses')">
+            View All <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+        <!-- JavaScript fills this in with the 5 latest expenses -->
+        <div id="recent-expenses-list">
+          <div class="empty-state">
+            <i class="fa-solid fa-inbox"></i>
+            <p>No expenses yet. <a onclick="showSection('add')">Add your first one!</a></p>
+          </div>
+        </div>
+      </div>
+
+    </section><!-- end #section-dashboard -->
+
+
+    <!-- 
+         SECTION 2: ADD EXPENSE FORM
+    -->
+    <section id="section-add" class="section hidden">
+
+      <div class="form-container">
+        <div class="form-card">
+
+          <div class="form-header">
+            <h3>Log a New Expense</h3>
+            <p>Fill in the details below. AI will auto-categorize if you choose!</p>
+          </div>
+
+          <!-- 
+            This is NOT an HTML <form> — we use divs + JS to handle submission.
+            This prevents default browser form behavior and lets us use fetch().
+          -->
+          <div class="form-grid">
+
+            <!-- Amount Field -->
+            <div class="form-group">
+              <label for="input-amount">
+                <i class="fa-solid fa-dollar-sign"></i> Amount
+              </label>
+              <div class="input-with-prefix">
+                <span class="prefix">$</span>
+                <!-- type="number" restricts input to numbers on mobile too -->
+                <input
+                  type="number"
+                  id="input-amount"
+                  placeholder="0.00"
+                  step="0.01"
+                  min="0.01"
+                />
+              </div>
+            </div>
+
+            <!-- Date Field -->
+            <div class="form-group">
+              <label for="input-date">
+                <i class="fa-regular fa-calendar"></i> Date
+              </label>
+              <!-- id="input-date" is pre-filled with today's date by JS -->
+              <input type="date" id="input-date" />
+            </div>
+
+            <!-- Description Field (full width) -->
+            <div class="form-group full-width">
+              <label for="input-description">
+                <i class="fa-solid fa-pen"></i> Description
+              </label>
+              <input
+                type="text"
+                id="input-description"
+                placeholder="e.g. Lunch at Subway, Netflix subscription..."
+                maxlength="200"
+              />
+            </div>
+
+            <!-- Category Field -->
+            <div class="form-group full-width">
+              <label for="input-category">
+                <i class="fa-solid fa-tags"></i> Category
+              </label>
+              <div class="select-wrapper">
+                <select id="input-category">
+                  <!-- "auto" triggers AI categorization on the backend -->
+                  <option value="auto">🤖 Auto-Detect (AI)</option>
+                  <option value="Food">🍔 Food</option>
+                  <option value="Transport">🚗 Transport</option>
+                  <option value="Entertainment">🎬 Entertainment</option>
+                  <option value="Shopping">🛍️ Shopping</option>
+                  <option value="Health">❤️ Health</option>
+                  <option value="Bills">💡 Bills</option>
+                  <option value="Education">📚 Education</option>
+                  <option value="Other">📦 Other</option>
+                </select>
+                <i class="fa-solid fa-chevron-down select-arrow"></i>
+              </div>
+              <!-- Small hint text below the field -->
+              <span class="field-hint">Select "Auto-Detect" to let AI categorize for you!</span>
+            </div>
+
+          </div><!-- end .form-grid -->
+
+          <!-- Form Actions -->
+          <div class="form-actions">
+            <!-- Clear button resets the form -->
+            <button class="btn btn-ghost" onclick="resetForm()">
+              <i class="fa-solid fa-rotate-left"></i> Clear
+            </button>
+            <!-- Submit calls addExpense() in main.js -->
+            <button class="btn btn-primary btn-large" id="submit-btn" onclick="addExpense()">
+              <i class="fa-solid fa-check"></i> Add Expense
+            </button>
+          </div>
+
+          <!-- Success / Error message box (hidden by default) -->
+          <!-- JavaScript shows this after form submission -->
+          <div id="form-message" class="form-message hidden"></div>
+
+        </div><!-- end .form-card -->
+
+        <!-- Tips panel beside the form -->
+        <div class="form-tips">
+          <h4><i class="fa-solid fa-lightbulb"></i> Quick Tips</h4>
+          <ul>
+            <li>Use <strong>Auto-Detect</strong> to let AI pick the category — it's surprisingly accurate!</li>
+            <li>Add expenses <strong>daily</strong> for the best insights.</li>
+            <li>Be descriptive: "Starbucks coffee" is better than just "Coffee".</li>
+            <li>Check the <strong>AI Insights</strong> tab after adding 5+ expenses.</li>
+          </ul>
+
+          <!-- Category color legend -->
+          <h4 class="tips-section-title"><i class="fa-solid fa-tags"></i> Categories</h4>
+          <div class="category-legend">
+            <span class="legend-item food">Food</span>
+            <span class="legend-item transport">Transport</span>
+            <span class="legend-item entertainment">Entertainment</span>
+            <span class="legend-item shopping">Shopping</span>
+            <span class="legend-item health">Health</span>
+            <span class="legend-item bills">Bills</span>
+            <span class="legend-item education">Education</span>
+            <span class="legend-item other">Other</span>
+          </div>
+        </div>
+
+      </div><!-- end .form-container -->
+    </section><!-- end #section-add -->
+
+
+    <!-- 
+         SECTION 3: ALL EXPENSES LIST
+     -->
+    <section id="section-expenses" class="section hidden">
+
+      <!-- Filters Row -->
+      <div class="filters-bar">
+
+        <!-- Month picker: defaults to current month -->
+        <div class="filter-group">
+          <label><i class="fa-regular fa-calendar"></i> Month</label>
+          <!-- onchange triggers reloadExpenses() to re-fetch with new filter -->
+          <input type="month" id="filter-month" onchange="loadExpenses()" />
+        </div>
+
+        <!-- Category picker -->
+        <div class="filter-group">
+          <label><i class="fa-solid fa-tags"></i> Category</label>
+          <div class="select-wrapper small">
+            <select id="filter-category" onchange="loadExpenses()">
+              <option value="all">All Categories</option>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Health">Health</option>
+              <option value="Bills">Bills</option>
+              <option value="Education">Education</option>
+              <option value="Other">Other</option>
+            </select>
+            <i class="fa-solid fa-chevron-down select-arrow"></i>
+          </div>
+        </div>
+
+        <!-- Filter summary: "Showing X expenses" -->
+        <div class="filter-summary">
+          <span id="expense-count-label">Loading...</span>
+        </div>
+
+      </div><!-- end .filters-bar -->
+
+      <!-- Expenses Table Card -->
+      <div class="table-card">
+        <!-- id="expenses-table-body" is where JS injects <tr> rows -->
+        <table class="expenses-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Amount</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <!-- JavaScript fills this tbody dynamically -->
+          <tbody id="expenses-table-body">
+            <tr>
+              <td colspan="5" class="table-loading">
+                <i class="fa-solid fa-spinner fa-spin"></i> Loading expenses...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section><!-- end #section-expenses -->
+
+
+    <!-- 
+         SECTION 4: AI INSIGHTS
+     -->
+    <section id="section-insights" class="section hidden">
+
+      <div class="insights-container">
+
+        <!-- Header with call-to-action button -->
+        <div class="insights-header">
+          <div>
+            <h3>AI Financial Coach</h3>
+            <p>Powered by Gemini — analyzing your spending patterns</p>
+          </div>
+          <!-- This button triggers the AI insight fetch -->
+          <button class="btn btn-primary" id="insights-btn" onclick="loadInsights()">
+            <i class="fa-solid fa-brain"></i> Generate Insights
+          </button>
+        </div>
+
+        <!-- This is where the AI response appears -->
+        <!-- Hidden until the user clicks "Generate Insights" -->
+        <div id="insights-output" class="insights-output hidden">
+          <!-- Content injected by JavaScript -->
+        </div>
+
+        <!-- Loading spinner (shown while waiting for AI) -->
+        <div id="insights-loading" class="insights-loading hidden">
+          <div class="ai-loading-animation">
+            <div class="pulse-ring"></div>
+            <i class="fa-solid fa-brain"></i>
+          </div>
+          <p>Click "Generate Insights" and Gemini AI will analyze your spending patterns..</p>
+          <span>This takes a few seconds</span>
+        </div>
+
+        <!-- Initial state — shown before first click -->
+        <div id="insights-idle" class="insights-idle">
+          <div class="insights-idle-icon">
+            <i class="fa-solid fa-robot"></i>
+          </div>
+          <h4>Ready to analyze your finances?</h4>
+          <p>Click "Generate Insights" and Claude AI will analyze your spending patterns,
+             identify habits, and suggest personalized ways to save money.</p>
+          <div class="insights-features">
+            <div class="feature-pill"><i class="fa-solid fa-chart-line"></i> Pattern Analysis</div>
+            <div class="feature-pill"><i class="fa-solid fa-lightbulb"></i> Smart Tips</div>
+            <div class="feature-pill"><i class="fa-solid fa-piggy-bank"></i> Savings Advice</div>
+          </div>
+        </div>
+
+      </div><!-- end .insights-container -->
+    </section><!-- end #section-insights -->
+
+  </main><!-- end .main-content -->
+
+  <!--
+       TOAST NOTIFICATION
+       A small popup that slides in from the bottom right.
+       JavaScript shows it via showToast() function.
+   -->
+  <div id="toast" class="toast hidden">
+    <i class="fa-solid fa-circle-check toast-icon"></i>
+    <span id="toast-message">Action completed</span>
+  </div>
+
+  <!--
+       DELETE CONFIRMATION MODAL
+       Appears when user clicks delete on an expense.
+   -->
+  <div id="modal-overlay" class="modal-overlay hidden" onclick="closeModal()">
+    <div class="modal" onclick="event.stopPropagation()">
+      <!-- stop propagation prevents clicking inside modal from closing it -->
+      <div class="modal-icon">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3>Delete this expense?</h3>
+      <p>This action cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <!-- id="confirm-delete-btn" gets its onclick set dynamically in JS -->
+        <button class="btn btn-danger" id="confirm-delete-btn">
+          <i class="fa-solid fa-trash"></i> Yes, Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Our JavaScript file — loaded at the bottom so HTML is ready first -->
+  <script src="/static/js/main.js"></script>
+
+</body>
+</html>
